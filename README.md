@@ -7,6 +7,7 @@ Site simples para registrar gastos da viagem e calcular os acertos entre João, 
 - cadastro de gasto com data, descrição, valor e pessoa que pagou;
 - divisão entre todo o grupo, algumas pessoas, por porcentagem, por dias ou por valor;
 - histórico de gastos, com botões para **Editar** e **Apagar**;
+- quadro **Aluguel da casa**, com a parte de cada pessoa e quem já pagou;
 - saldo individual (quanto cada pessoa tem a receber ou deve);
 - sugestão de transferências para zerar os saldos;
 - cópia local e reenvio automático quando a planilha não responde.
@@ -28,7 +29,7 @@ Publique primeiro o `index.html` atual: ele preserva e envia os gastos que ficar
 3. Clique em **Implantar → Gerenciar implantações**, edite (lápis) a implantação existente e escolha **Nova versão**. Assim a URL continua a mesma.
 4. Executar como: **você**. Quem tem acesso: **Qualquer pessoa** (não "Qualquer pessoa com Conta do Google").
 5. Clique em **Implantar** e autorize, se for pedido.
-6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":4`.
+6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":5`.
 
 Se precisar criar uma implantação nova, a URL muda: atualize a constante `API` em `index.html`.
 
@@ -37,6 +38,10 @@ A URL não tem senha: quem a conhece pode ler e acrescentar gastos.
 ## Sincronização
 
 Cada gasto é guardado no aparelho e enviado à planilha. Os que ainda não chegaram lá aparecem como **não enviado** e são reenviados ao abrir o site, tocar em **Atualizar** ou recuperar a conexão. Edições e exclusões seguem a mesma regra. Um gasto apagado por engano pode ser recuperado pelo histórico de versões da planilha.
+
+## Aluguel da casa
+
+O gasto cuja descrição começa com "Aluguel da casa" aparece em um quadro próprio e não entra no total, nos saldos nem nos acertos. A parte de cada um vem da divisão desse gasto, e os pagamentos marcados ficam na coluna `split` da aba `Viagem`, em `paid`.
 
 ## Desenvolvimento local
 

@@ -5,8 +5,9 @@ const SHEET_NAME = 'Viagem';
 const HEADERS = ['id','date','description','amount','payer','participants','createdAt','split'];
 const PEOPLE = ['João','Laís','Eva','Ariel','Pri','Neusa'];
 const SPLIT_KEYS = ['percentages','days','values'];
-// O site só envia gastos novos se a API informar versão >= 2 (guarda a divisão), edições se >= 3 e exclusões se >= 4.
-const API_VERSION = 4;
+// O site só envia gastos novos se a API informar versão >= 2 (guarda a divisão), edições se >= 3,
+// exclusões se >= 4 e pagamentos do aluguel se >= 5.
+const API_VERSION = 5;
 const SEEDS = [
   ['reveillon-2027-bode','2026-12-24','Bode',70,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
   ['reveillon-2027-feira-principal','2026-12-24','Feira principal',154,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
@@ -38,12 +39,15 @@ function json_(value) {
 }
 // O apóstrofo faz o Sheets guardar como texto: não converte datas nem executa fórmulas.
 function text_(value) { return "'" + String(value); }
-function toRow_(x) {
-  const key = SPLIT_KEYS.find(k => x[k]);
+// A coluna split guarda a divisão e, no aluguel, quem já pagou: {"days":{...},"paid":{"Eva":500}}
+function toRow_(x, paid) {
+  const key = SPLIT_KEYS.find(k => x[k]), extra = {};
+  if (key) extra[key] = x[key];
+  if (paid && Object.keys(paid).length) extra.paid = paid;
   return [
     text_(x.id), text_(x.date), text_(x.description), Number(x.amount), text_(x.payer),
     text_((x.participants || []).join('|')), text_(new Date().toISOString()),
-    key ? text_(JSON.stringify({[key]: x[key]})) : ''
+    Object.keys(extra).length ? text_(JSON.stringify(extra)) : ''
   ];
 }
 function date_(value, tz) {
@@ -72,6 +76,12 @@ function invalid_(x) {
   }
   return '';
 }
+function invalidPay_(x) {
+  if (!x.id) return 'missing_fields';
+  if (!PEOPLE.includes(x.person)) return 'invalid_person';
+  if (typeof x.amount !== 'number' || !isFinite(x.amount) || x.amount < 0) return 'invalid_amount';
+  return '';
+}
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) || 'list';
@@ -82,22 +92,32 @@ function doGet(e) {
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!['add','update','delete'].includes(body.action) || !body.expense) return json_({ok:false, error:'invalid_request'});
-    const x = body.expense, error = body.action === 'delete' ? (x.id ? '' : 'missing_fields') : invalid_(x);
+    if (!['add','update','delete','pay'].includes(body.action) || !body.expense) return json_({ok:false, error:'invalid_request'});
+    const x = body.expense;
+    const error = body.action === 'pay' ? invalidPay_(x) : body.action === 'delete' ? (x.id ? '' : 'missing_fields') : invalid_(x);
     if (error) return json_({ok:false, error});
     return withLock_(() => {
       const sh = sheet_();
-      const ids = sh.getDataRange().getValues().map(r => String(r[0]));
-      const row = ids.indexOf(String(x.id), 1) + 1;
+      const values = sh.getDataRange().getValues();
+      const row = values.map(r => String(r[0])).indexOf(String(x.id), 1) + 1;
       if (body.action === 'delete') {
         // Repetir a exclusão de um gasto que já saiu também conta como sucesso.
         if (row) sh.deleteRow(row);
         return json_({ok:true});
       }
+      if (body.action === 'pay') {
+        if (!row) return json_({ok:false, error:'not_found'});
+        // Muda só esta pessoa, para não desfazer marcações feitas em outros aparelhos. Valor 0 desmarca.
+        const extra = split_(values[row - 1][7]), paid = extra.paid || {};
+        if (x.amount > 0) paid[x.person] = x.amount; else delete paid[x.person];
+        extra.paid = paid;
+        sh.getRange(row, 8, 1, 1).setValues([[text_(JSON.stringify(extra))]]);
+        return json_({ok:true});
+      }
       if (body.action === 'update') {
         if (!row) return json_({ok:false, error:'not_found'});
-        // Mantém id e createdAt; troca o resto, inclusive a divisão antiga.
-        const cells = toRow_(x);
+        // Mantém id, createdAt e os pagamentos do aluguel; troca o resto, inclusive a divisão antiga.
+        const cells = toRow_(x, split_(values[row - 1][7]).paid);
         sh.getRange(row, 2, 1, 5).setValues([cells.slice(1, 6)]);
         sh.getRange(row, 8, 1, 1).setValues([[cells[7]]]);
         return json_({ok:true, expense:x});
