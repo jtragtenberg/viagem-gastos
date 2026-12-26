@@ -2,49 +2,94 @@
 // Deploy as Web app: Execute as you, access Anyone.
 const SPREADSHEET_ID = '1KAInZQDI0LeGeUddNM0GLVfG4ZamvPDDcdYZNZeon8Q';
 const SHEET_NAME = 'Viagem';
-const HEADERS = ['id','date','description','amount','payer','participants','createdAt'];
+const HEADERS = ['id','date','description','amount','payer','participants','createdAt','split'];
+const PEOPLE = ['João','Laís','Eva','Ariel','Pri','Neusa'];
+const SPLIT_KEYS = ['percentages','days','values'];
+// O site só envia gastos pendentes se a API informar versão >= 2 (que guarda a divisão).
+const API_VERSION = 2;
 const SEEDS = [
   ['reveillon-2027-bode','2026-12-24','Bode',70,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
   ['reveillon-2027-feira-principal','2026-12-24','Feira principal',154,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
   ['reveillon-2027-laranja','2026-12-24','Laranja',15,'João','João|Laís|Eva|Ariel|Pri|Neusa']
 ];
 
+// Chamar sempre dentro de withLock_, pois pode criar a aba e o cabeçalho.
 function sheet_() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) sh = ss.insertSheet(SHEET_NAME);
-  if (sh.getLastRow() === 0) sh.appendRow(HEADERS);
-  const ids = sh.getLastRow() > 1 ? sh.getRange(2,1,sh.getLastRow()-1,1).getValues().flat().map(String) : [];
-  const missing = SEEDS.filter(r => !ids.includes(r[0])).map(r => [...r, new Date().toISOString()]);
-  if (missing.length) sh.getRange(sh.getLastRow()+1,1,missing.length,HEADERS.length).setValues(missing);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(HEADERS);
+    SEEDS.forEach(r => sh.appendRow(toRow_({
+      id: r[0], date: r[1], description: r[2], amount: r[3], payer: r[4], participants: r[5].split('|')
+    })));
+  } else if (sh.getLastColumn() < HEADERS.length) {
+    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
+  }
   return sh;
+}
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
 }
 function json_(value) {
   return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
 }
-function rows_() {
-  const sh = sheet_(), values = sh.getDataRange().getValues();
-  if (values.length < 2) return [];
-  return values.slice(1).filter(r => r[0]).map(r => ({
-    id: String(r[0]), date: String(r[1]), description: String(r[2]),
+// O apóstrofo faz o Sheets guardar como texto: não converte datas nem executa fórmulas.
+function text_(value) { return "'" + String(value); }
+function toRow_(x) {
+  const key = SPLIT_KEYS.find(k => x[k]);
+  return [
+    text_(x.id), text_(x.date), text_(x.description), Number(x.amount), text_(x.payer),
+    text_((x.participants || []).join('|')), text_(new Date().toISOString()),
+    key ? text_(JSON.stringify({[key]: x[key]})) : ''
+  ];
+}
+function date_(value, tz) {
+  return value instanceof Date ? Utilities.formatDate(value, tz, 'yyyy-MM-dd') : String(value);
+}
+function split_(value) {
+  try { return value ? JSON.parse(value) : {}; } catch (err) { return {}; }
+}
+function rows_(sh) {
+  const tz = sh.getParent().getSpreadsheetTimeZone();
+  return sh.getDataRange().getValues().slice(1).filter(r => r[0]).map(r => ({
+    id: String(r[0]), date: date_(r[1], tz), description: String(r[2]),
     amount: Number(r[3]), payer: String(r[4]),
-    participants: String(r[5] || '').split('|').filter(Boolean), createdAt: String(r[6] || '')
+    participants: String(r[5] || '').split('|').filter(Boolean), createdAt: String(r[6] || ''),
+    ...split_(r[7])
   }));
 }
+function invalid_(x) {
+  if (!x.id || !x.date || !x.description || !x.payer) return 'missing_fields';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return 'invalid_date';
+  if (!(Number(x.amount) > 0) || !isFinite(Number(x.amount))) return 'invalid_amount';
+  if (!PEOPLE.includes(x.payer)) return 'invalid_payer';
+  if ((x.participants || []).some(p => !PEOPLE.includes(p))) return 'invalid_participants';
+  for (const k of SPLIT_KEYS) {
+    if (x[k] && Object.entries(x[k]).some(([p, v]) => !PEOPLE.includes(p) || !(Number(v) >= 0))) return 'invalid_split';
+  }
+  return '';
+}
 function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || 'list';
-  if (action === 'list') return json_({ok:true, expenses:rows_()});
-  return json_({ok:false, error:'unknown_action'});
+  try {
+    const action = (e && e.parameter && e.parameter.action) || 'list';
+    if (action !== 'list') return json_({ok:false, error:'unknown_action'});
+    return json_({ok:true, version:API_VERSION, expenses:withLock_(() => rows_(sheet_()))});
+  } catch (err) { return json_({ok:false, error:String(err)}); }
 }
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (body.action !== 'add' || !body.expense) return json_({ok:false,error:'invalid_request'});
-    const x = body.expense;
-    if (!x.id || !x.date || !x.description || !Number(x.amount) || !x.payer) return json_({ok:false,error:'missing_fields'});
-    const sh = sheet_();
-    if (rows_().some(r => r.id === String(x.id))) return json_({ok:true,duplicate:true});
-    sh.appendRow([String(x.id), String(x.date), String(x.description), Number(x.amount), String(x.payer), (x.participants || []).join('|'), new Date().toISOString()]);
-    return json_({ok:true, expense:x});
-  } catch (err) { return json_({ok:false,error:String(err)}); }
+    if (body.action !== 'add' || !body.expense) return json_({ok:false, error:'invalid_request'});
+    const x = body.expense, error = invalid_(x);
+    if (error) return json_({ok:false, error});
+    return withLock_(() => {
+      const sh = sheet_();
+      if (rows_(sh).some(r => r.id === String(x.id))) return json_({ok:true, duplicate:true});
+      sh.appendRow(toRow_(x));
+      return json_({ok:true, expense:x});
+    });
+  } catch (err) { return json_({ok:false, error:String(err)}); }
 }

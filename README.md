@@ -5,11 +5,11 @@ Site simples para registrar gastos da viagem e calcular os acertos entre João, 
 ## O que já funciona no site
 
 - cadastro de gasto com data, descrição, valor e pessoa que pagou;
-- divisão entre todo o grupo ou apenas algumas pessoas;
+- divisão entre todo o grupo, algumas pessoas, por porcentagem, por dias ou por valor;
 - histórico de gastos;
 - saldo individual (quanto cada pessoa tem a receber ou deve);
 - sugestão de transferências para zerar os saldos;
-- modo local para testar antes de conectar a planilha.
+- cópia local e reenvio automático quando a planilha não responde.
 
 A identidade visual é original: paleta marítima, formas orgânicas e tipografia editorial, inspirada apenas na sensação de conservação costeira do site de referência. Não usa logo, nome ou foto do site de referência.
 
@@ -19,23 +19,29 @@ O site usa como base a planilha existente **Compras de Ano Novo**. O backend acr
 
 Arquivo: https://docs.google.com/spreadsheets/d/1KAInZQDI0LeGeUddNM0GLVfG4ZamvPDDcdYZNZeon8Q/edit
 
-## Conectar o Google Drive
+## Conectar ou atualizar o Google Drive
+
+Publique primeiro o `index.html` atual: ele preserva e envia os gastos que ficaram só nos aparelhos.
 
 1. Abra a planilha e vá em **Extensões → Apps Script**.
-2. Cole o conteúdo de `Code.gs` e salve.
-3. Clique em **Implantar → Nova implantação**.
-4. Tipo: **Aplicativo da Web**.
-5. Executar como: **você**.
-6. Quem tem acesso: **Qualquer pessoa**.
-7. Copie a URL terminada em `/exec`.
-8. No site, abra **Configurar planilha compartilhada**, cole a URL e salve.
+2. Substitua todo o código pelo conteúdo de `Code.gs` e salve.
+3. Clique em **Implantar → Gerenciar implantações**, edite (lápis) a implantação existente e escolha **Nova versão**. Assim a URL continua a mesma.
+4. Executar como: **você**. Quem tem acesso: **Qualquer pessoa** (não "Qualquer pessoa com Conta do Google").
+5. Clique em **Implantar** e autorize, se for pedido.
+6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":2`.
 
-A URL do Web App não contém token nem senha. O site manda apenas os lançamentos; a planilha permanece como fonte de dados.
+Se precisar criar uma implantação nova, a URL muda: atualize a constante `API` em `index.html`.
+
+A URL não tem senha: quem a conhece pode ler e acrescentar gastos.
+
+## Sincronização
+
+Cada gasto é guardado no aparelho e enviado à planilha. Os que ainda não chegaram lá aparecem como **não enviado** e são reenviados ao abrir o site, tocar em **Atualizar** ou recuperar a conexão. Para remover um gasto, apague a linha na aba `Viagem`.
 
 ## Desenvolvimento local
 
 ```bash
-python -m http.server 8765
+python3 -m http.server 8765
 ```
 
 Abra `http://127.0.0.1:8765/`.
