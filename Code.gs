@@ -5,8 +5,8 @@ const SHEET_NAME = 'Viagem';
 const HEADERS = ['id','date','description','amount','payer','participants','createdAt','split'];
 const PEOPLE = ['João','Laís','Eva','Ariel','Pri','Neusa'];
 const SPLIT_KEYS = ['percentages','days','values'];
-// O site só envia gastos pendentes se a API informar versão >= 2 (que guarda a divisão).
-const API_VERSION = 2;
+// O site só envia gastos novos se a API informar versão >= 2 (guarda a divisão) e edições se >= 3.
+const API_VERSION = 3;
 const SEEDS = [
   ['reveillon-2027-bode','2026-12-24','Bode',70,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
   ['reveillon-2027-feira-principal','2026-12-24','Feira principal',154,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
@@ -82,12 +82,22 @@ function doGet(e) {
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (body.action !== 'add' || !body.expense) return json_({ok:false, error:'invalid_request'});
+    if (!['add','update'].includes(body.action) || !body.expense) return json_({ok:false, error:'invalid_request'});
     const x = body.expense, error = invalid_(x);
     if (error) return json_({ok:false, error});
     return withLock_(() => {
       const sh = sheet_();
-      if (rows_(sh).some(r => r.id === String(x.id))) return json_({ok:true, duplicate:true});
+      const ids = sh.getDataRange().getValues().map(r => String(r[0]));
+      const row = ids.indexOf(String(x.id), 1) + 1;
+      if (body.action === 'update') {
+        if (!row) return json_({ok:false, error:'not_found'});
+        // Mantém id e createdAt; troca o resto, inclusive a divisão antiga.
+        const cells = toRow_(x);
+        sh.getRange(row, 2, 1, 5).setValues([cells.slice(1, 6)]);
+        sh.getRange(row, 8, 1, 1).setValues([[cells[7]]]);
+        return json_({ok:true, expense:x});
+      }
+      if (row) return json_({ok:true, duplicate:true});
       sh.appendRow(toRow_(x));
       return json_({ok:true, expense:x});
     });

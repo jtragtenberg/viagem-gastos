@@ -6,7 +6,7 @@ Site simples para registrar gastos da viagem e calcular os acertos entre João, 
 
 - cadastro de gasto com data, descrição, valor e pessoa que pagou;
 - divisão entre todo o grupo, algumas pessoas, por porcentagem, por dias ou por valor;
-- histórico de gastos;
+- histórico de gastos, com edição pelo botão **Editar**;
 - saldo individual (quanto cada pessoa tem a receber ou deve);
 - sugestão de transferências para zerar os saldos;
 - cópia local e reenvio automático quando a planilha não responde.
@@ -28,7 +28,7 @@ Publique primeiro o `index.html` atual: ele preserva e envia os gastos que ficar
 3. Clique em **Implantar → Gerenciar implantações**, edite (lápis) a implantação existente e escolha **Nova versão**. Assim a URL continua a mesma.
 4. Executar como: **você**. Quem tem acesso: **Qualquer pessoa** (não "Qualquer pessoa com Conta do Google").
 5. Clique em **Implantar** e autorize, se for pedido.
-6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":2`.
+6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":3`.
 
 Se precisar criar uma implantação nova, a URL muda: atualize a constante `API` em `index.html`.
 
