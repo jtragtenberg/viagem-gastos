@@ -29,7 +29,7 @@ Publique primeiro o `index.html` atual: ele preserva e envia os gastos que ficar
 3. Clique em **Implantar → Gerenciar implantações**, edite (lápis) a implantação existente e escolha **Nova versão**. Assim a URL continua a mesma.
 4. Executar como: **você**. Quem tem acesso: **Qualquer pessoa** (não "Qualquer pessoa com Conta do Google").
 5. Clique em **Implantar** e autorize, se for pedido.
-6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":5`.
+6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":6`.
 
 Se precisar criar uma implantação nova, a URL muda: atualize a constante `API` em `index.html`.
 
@@ -42,6 +42,14 @@ Cada gasto é guardado no aparelho e enviado à planilha. Os que ainda não cheg
 ## Aluguel da casa
 
 O gasto cuja descrição começa com "Aluguel da casa" aparece em um quadro próprio e não entra no total, nos saldos nem nos acertos. A parte de cada um vem da divisão desse gasto, e os pagamentos marcados ficam na coluna `split` da aba `Viagem`, em `paid`.
+
+## Nome e Pix
+
+Na primeira visita, o site pergunta o nome e o Pix da pessoa e guarda os dois no navegador. O nome já vem escolhido em "Quem pagou".
+
+A planilha de gastos abre para qualquer pessoa com o link, então os Pix ficam em outra, privada: **Pix do grupo - Réveillon 2027 (privado)**, criada pelo script no Drive de quem o publicou. Ela também traz o **link do grupo**, com o código que permite ver e cadastrar os Pix. Não publique esse link nem coloque chaves Pix neste repositório.
+
+Para trocar o código, altere `GROUP_CODE` em **Configurações do projeto → Propriedades do script** e mande o novo link (`#grupo=CODIGO`).
 
 ## Desenvolvimento local
 

@@ -6,8 +6,11 @@ const HEADERS = ['id','date','description','amount','payer','participants','crea
 const PEOPLE = ['João','Laís','Eva','Ariel','Pri','Neusa'];
 const SPLIT_KEYS = ['percentages','days','values'];
 // O site só envia gastos novos se a API informar versão >= 2 (guarda a divisão), edições se >= 3,
-// exclusões se >= 4 e pagamentos do aluguel se >= 5.
-const API_VERSION = 5;
+// exclusões se >= 4, pagamentos do aluguel se >= 5 e Pix se >= 6.
+const API_VERSION = 6;
+// Os Pix ficam em outra planilha, privada, porque a de gastos abre para qualquer pessoa com o link.
+const PIX_FILE = 'Pix do grupo - Réveillon 2027 (privado)';
+const SITE_URL = 'https://jtragtenberg.github.io/viagem-gastos/';
 const SEEDS = [
   ['reveillon-2027-bode','2026-12-24','Bode',70,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
   ['reveillon-2027-feira-principal','2026-12-24','Feira principal',154,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
@@ -76,6 +79,37 @@ function invalid_(x) {
   }
   return '';
 }
+// Cria, na primeira vez, a planilha privada e o código que dá acesso aos Pix. Chamar dentro de withLock_.
+function pixSheet_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('PIX_SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id).getSheets()[0];
+  const code = Utilities.getUuid().replace(/-/g, '').slice(0, 20);
+  const ss = SpreadsheetApp.create(PIX_FILE), sh = ss.getSheets()[0];
+  sh.appendRow(['Pessoa', 'Pix', 'Atualizado em', '', 'Link do grupo (mande só para quem viaja)']);
+  PEOPLE.forEach((p, i) => sh.appendRow([p, '', '', '', i ? '' : SITE_URL + '#grupo=' + code]));
+  props.setProperties({PIX_SHEET_ID: ss.getId(), GROUP_CODE: code});
+  return sh;
+}
+function pixAction_(body) {
+  return withLock_(() => {
+    const sh = pixSheet_(), code = PropertiesService.getScriptProperties().getProperty('GROUP_CODE');
+    if (!code || body.code !== code) return json_({ok:false, error:'invalid_code'});
+    const values = sh.getDataRange().getValues();
+    if (body.action === 'pixSave') {
+      const pix = typeof body.pix === 'string' ? body.pix.trim() : '';
+      if (!PEOPLE.includes(body.person)) return json_({ok:false, error:'invalid_person'});
+      if (!pix || pix.length > 77 || /[\x00-\x1f]/.test(pix)) return json_({ok:false, error:'invalid_pix'});
+      const row = values.findIndex(r => r[0] === body.person) + 1;
+      const cells = [text_(body.person), text_(pix), text_(new Date().toISOString())];
+      if (row) sh.getRange(row, 1, 1, 3).setValues([cells]); else sh.appendRow(cells);
+      return json_({ok:true});
+    }
+    const pix = {};
+    values.slice(1).forEach(r => { if (PEOPLE.includes(r[0]) && r[1]) pix[r[0]] = String(r[1]); });
+    return json_({ok:true, pix});
+  });
+}
 function invalidPay_(x) {
   if (!x.id) return 'missing_fields';
   if (!PEOPLE.includes(x.person)) return 'invalid_person';
@@ -86,12 +120,17 @@ function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) || 'list';
     if (action !== 'list') return json_({ok:false, error:'unknown_action'});
-    return json_({ok:true, version:API_VERSION, expenses:withLock_(() => rows_(sheet_()))});
+    const expenses = withLock_(() => {
+      try { pixSheet_(); } catch (err) { console.error('Pix: ' + err); } // não impede a lista de gastos
+      return rows_(sheet_());
+    });
+    return json_({ok:true, version:API_VERSION, expenses});
   } catch (err) { return json_({ok:false, error:String(err)}); }
 }
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (['pixList','pixSave'].includes(body.action)) return pixAction_(body);
     if (!['add','update','delete','pay'].includes(body.action) || !body.expense) return json_({ok:false, error:'invalid_request'});
     const x = body.expense;
     const error = body.action === 'pay' ? invalidPay_(x) : body.action === 'delete' ? (x.id ? '' : 'missing_fields') : invalid_(x);
