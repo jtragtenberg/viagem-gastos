@@ -5,8 +5,8 @@ const SHEET_NAME = 'Viagem';
 const HEADERS = ['id','date','description','amount','payer','participants','createdAt','split'];
 const PEOPLE = ['João','Laís','Eva','Ariel','Pri','Neusa'];
 const SPLIT_KEYS = ['percentages','days','values'];
-// O site só envia gastos novos se a API informar versão >= 2 (guarda a divisão) e edições se >= 3.
-const API_VERSION = 3;
+// O site só envia gastos novos se a API informar versão >= 2 (guarda a divisão), edições se >= 3 e exclusões se >= 4.
+const API_VERSION = 4;
 const SEEDS = [
   ['reveillon-2027-bode','2026-12-24','Bode',70,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
   ['reveillon-2027-feira-principal','2026-12-24','Feira principal',154,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
@@ -82,13 +82,18 @@ function doGet(e) {
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!['add','update'].includes(body.action) || !body.expense) return json_({ok:false, error:'invalid_request'});
-    const x = body.expense, error = invalid_(x);
+    if (!['add','update','delete'].includes(body.action) || !body.expense) return json_({ok:false, error:'invalid_request'});
+    const x = body.expense, error = body.action === 'delete' ? (x.id ? '' : 'missing_fields') : invalid_(x);
     if (error) return json_({ok:false, error});
     return withLock_(() => {
       const sh = sheet_();
       const ids = sh.getDataRange().getValues().map(r => String(r[0]));
       const row = ids.indexOf(String(x.id), 1) + 1;
+      if (body.action === 'delete') {
+        // Repetir a exclusão de um gasto que já saiu também conta como sucesso.
+        if (row) sh.deleteRow(row);
+        return json_({ok:true});
+      }
       if (body.action === 'update') {
         if (!row) return json_({ok:false, error:'not_found'});
         // Mantém id e createdAt; troca o resto, inclusive a divisão antiga.

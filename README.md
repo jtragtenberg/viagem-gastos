@@ -6,7 +6,7 @@ Site simples para registrar gastos da viagem e calcular os acertos entre João, 
 
 - cadastro de gasto com data, descrição, valor e pessoa que pagou;
 - divisão entre todo o grupo, algumas pessoas, por porcentagem, por dias ou por valor;
-- histórico de gastos, com edição pelo botão **Editar**;
+- histórico de gastos, com botões para **Editar** e **Apagar**;
 - saldo individual (quanto cada pessoa tem a receber ou deve);
 - sugestão de transferências para zerar os saldos;
 - cópia local e reenvio automático quando a planilha não responde.
@@ -28,7 +28,7 @@ Publique primeiro o `index.html` atual: ele preserva e envia os gastos que ficar
 3. Clique em **Implantar → Gerenciar implantações**, edite (lápis) a implantação existente e escolha **Nova versão**. Assim a URL continua a mesma.
 4. Executar como: **você**. Quem tem acesso: **Qualquer pessoa** (não "Qualquer pessoa com Conta do Google").
 5. Clique em **Implantar** e autorize, se for pedido.
-6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":3`.
+6. Para conferir, abra a URL `/exec` em uma janela anônima: deve aparecer um texto começando com `{"ok":true,"version":4`.
 
 Se precisar criar uma implantação nova, a URL muda: atualize a constante `API` em `index.html`.
 
@@ -36,7 +36,7 @@ A URL não tem senha: quem a conhece pode ler e acrescentar gastos.
 
 ## Sincronização
 
-Cada gasto é guardado no aparelho e enviado à planilha. Os que ainda não chegaram lá aparecem como **não enviado** e são reenviados ao abrir o site, tocar em **Atualizar** ou recuperar a conexão. Para remover um gasto, apague a linha na aba `Viagem`.
+Cada gasto é guardado no aparelho e enviado à planilha. Os que ainda não chegaram lá aparecem como **não enviado** e são reenviados ao abrir o site, tocar em **Atualizar** ou recuperar a conexão. Edições e exclusões seguem a mesma regra. Um gasto apagado por engano pode ser recuperado pelo histórico de versões da planilha.
 
 ## Desenvolvimento local
 
