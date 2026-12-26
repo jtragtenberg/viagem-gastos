@@ -23,7 +23,7 @@ const INITIAL=[
  {id:'reveillon-2027-laranja',date:'2026-12-24',description:'Laranja',amount:15,payer:'João',participants:[...PEOPLE]}
 ];
 const KEY='mare-comum-expenses-v1';
-const API='https://script.google.com/macros/s/AKfycbxCXtH4xf8Ax_OYZVImdssCQ1OEN5aQGUNIzuaKHEKsz-hH0KQhC0P3oEICjttMcXZz/exec';
+const API='https://script.google.com/macros/s/AKfycbxnAi3zL9GhizH-AbjiwLcYgN25DnE3VwGmhoclpTUpdxcH9qzjX7LZOuf_XnduuZhb/exec';
 // synced:true = já está na planilha. Sem a marca, o gasto existe só neste aparelho e ainda precisa ser enviado.
 const SEED_IDS=INITIAL.map(e=>e.id), isPending=e=>!e.synced&&!SEED_IDS.includes(e.id);
 const save=()=>localStorage.setItem(KEY,JSON.stringify(expenses));
