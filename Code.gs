@@ -3,12 +3,20 @@
 const SPREADSHEET_ID = '1KAInZQDI0LeGeUddNM0GLVfG4ZamvPDDcdYZNZeon8Q';
 const SHEET_NAME = 'Viagem';
 const HEADERS = ['id','date','description','amount','payer','participants','createdAt'];
+const SEEDS = [
+  ['reveillon-2027-bode','2026-12-24','Bode',70,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
+  ['reveillon-2027-feira-principal','2026-12-24','Feira principal',154,'João','João|Laís|Eva|Ariel|Pri|Neusa'],
+  ['reveillon-2027-laranja','2026-12-24','Laranja',15,'João','João|Laís|Eva|Ariel|Pri|Neusa']
+];
 
 function sheet_() {
   const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) sh = ss.insertSheet(SHEET_NAME);
   if (sh.getLastRow() === 0) sh.appendRow(HEADERS);
+  const ids = sh.getLastRow() > 1 ? sh.getRange(2,1,sh.getLastRow()-1,1).getValues().flat().map(String) : [];
+  const missing = SEEDS.filter(r => !ids.includes(r[0])).map(r => [...r, new Date().toISOString()]);
+  if (missing.length) sh.getRange(sh.getLastRow()+1,1,missing.length,HEADERS.length).setValues(missing);
   return sh;
 }
 function json_(value) {

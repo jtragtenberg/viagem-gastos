@@ -1,6 +1,6 @@
-# Maré Comum
+# Gastos compartilhados — Réveillon 2027 Barra de Mamanguape
 
-Site compartilhado para registrar gastos de uma viagem e calcular os acertos entre João, Laís, Eva, Ariel, Pri e Neusa.
+Site simples para registrar gastos da viagem e calcular os acertos entre João, Laís, Eva, Ariel, Pri e Neusa.
 
 ## O que já funciona no site
 
