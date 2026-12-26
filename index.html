@@ -23,9 +23,10 @@ const INITIAL=[
  {id:'reveillon-2027-laranja',date:'2026-12-24',description:'Laranja',amount:15,payer:'João',participants:[...PEOPLE]}
 ];
 const KEY='mare-comum-expenses-v1', APIKEY='mare-comum-api-url';
+const DEFAULT_API='https://script.google.com/macros/s/AKfycbxCXtH4xf8Ax_OYZVImdssCQ1OEN5aQGUNIzuaKHEKsz-hH0KQhC0P3oEICjttMcXZz/exec';
 let expenses=JSON.parse(localStorage.getItem(KEY)||'null');if(!Array.isArray(expenses)){expenses=INITIAL.map(e=>({...e}));localStorage.setItem(KEY,JSON.stringify(expenses))}let mode='all', selected=[...PEOPLE];
 const $=id=>document.getElementById(id), brl=n=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n||0), esc=s=>String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-$('date').value=new Date().toISOString().slice(0,10); $('apiUrl').value=localStorage.getItem(APIKEY)||'';
+$('date').value=new Date().toISOString().slice(0,10); $('apiUrl').value=localStorage.getItem(APIKEY)||DEFAULT_API; if(!localStorage.getItem(APIKEY))localStorage.setItem(APIKEY,DEFAULT_API);
 for(const p of PEOPLE){$('payer').add(new Option(p,p))}
 function renderPeople(){ $('people').innerHTML=PEOPLE.map(p=>`<button type="button" class="person ${selected.includes(p)?'on':''}" data-person="${esc(p)}">${esc(p)}</button>`).join(''); document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{const p=b.dataset.person;selected=selected.includes(p)?selected.filter(x=>x!==p):[...selected,p];if(!selected.length)selected=[p];renderPeople()}) }
 function cents(v){let s=String(v).replace(/R\$|\s/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=Number(s);return Math.round(n*100)/100}
