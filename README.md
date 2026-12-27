@@ -7,7 +7,6 @@ Site simples para registrar gastos da viagem e calcular os acertos entre João, 
 - cadastro de gasto com data, descrição, valor e pessoa que pagou;
 - divisão entre todo o grupo, algumas pessoas, por porcentagem, por dias ou por valor;
 - histórico de gastos, com botões para **Editar** e **Apagar**;
-- quadro **Aluguel da casa**, com a parte de cada pessoa e quem já pagou;
 - saldo individual (quanto cada pessoa tem a receber ou deve);
 - sugestão de transferências para zerar os saldos;
 - cópia local e reenvio automático quando a planilha não responde.
@@ -41,7 +40,7 @@ Cada gasto é guardado no aparelho e enviado à planilha. Os que ainda não cheg
 
 ## Aluguel da casa
 
-O gasto cuja descrição começa com "Aluguel da casa" aparece em um quadro próprio e não entra no total, nos saldos nem nos acertos. A parte de cada um vem da divisão desse gasto, e os pagamentos marcados ficam na coluna `split` da aba `Viagem`, em `paid`.
+Todos já pagaram. O lançamento continua na aba `Viagem`, com os pagamentos na coluna `split`, mas o site o ignora pelo id (`SETTLED_ID` em `index.html`): não aparece na lista nem entra nos saldos. Não apague a linha se quiser guardar o registro.
 
 ## Nome e Pix
 
